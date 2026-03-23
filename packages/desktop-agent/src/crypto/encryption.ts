@@ -14,7 +14,7 @@ export async function generateKeyPair(): Promise<KeyPair> {
 
 // AES-256-GCM via Web Crypto (Node 22 has globalThis.crypto)
 export async function encryptMessage(dataKey: Uint8Array, plaintext: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', dataKey, 'AES-GCM', false, ['encrypt']);
+  const key = await crypto.subtle.importKey('raw', dataKey.buffer as ArrayBuffer, 'AES-GCM', false, ['encrypt']);
   const nonce = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, new TextEncoder().encode(plaintext));
   // Bundle: version(1) + nonce(12) + ciphertext+tag
@@ -29,7 +29,7 @@ export async function decryptMessage(dataKey: Uint8Array, encrypted: string): Pr
   const bundle = Buffer.from(encrypted, 'base64');
   const nonce = bundle.subarray(1, 13);
   const ciphertext = bundle.subarray(13);
-  const key = await crypto.subtle.importKey('raw', dataKey, 'AES-GCM', false, ['decrypt']);
+  const key = await crypto.subtle.importKey('raw', dataKey.buffer as ArrayBuffer, 'AES-GCM', false, ['decrypt']);
   const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ciphertext);
   return new TextDecoder().decode(plaintext);
 }
