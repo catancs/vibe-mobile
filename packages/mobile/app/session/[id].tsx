@@ -13,7 +13,7 @@ export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { messages, addMessage, setAgentStatus, setPendingPermission, dataKey, relayUrl, userToken, agentStatus } = useSessionStore();
   const [text, setText] = useState('');
-  const [lastSeq, setLastSeq] = useState(-1);
+  const lastSeqRef = useRef(-1);
   const listRef = useRef<FlatList>(null);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function SessionScreen() {
 
     const handleUpdate = async ({ seq }: { sessionId: string; seq: number }) => {
       try {
-        const res = await fetch(`${relayUrl}/v1/sessions/${id}/messages?after_seq=${lastSeq}`, {
+        const res = await fetch(`${relayUrl}/v1/sessions/${id}/messages?after_seq=${lastSeqRef.current}`, {
           headers: { Authorization: `Bearer ${userToken}` },
         });
         const { messages: newMsgs } = await res.json();
@@ -31,7 +31,7 @@ export default function SessionScreen() {
           const event = JSON.parse(plaintext) as SessionEvent;
           addMessage({ id: m.id, time: m.time, role: m.role, event });
           if (event.type === 'permission-request') setPendingPermission(event);
-          setLastSeq(m.seq);
+          lastSeqRef.current = m.seq;
         }
       } catch (err) {
         console.error('[session] Failed to fetch messages:', err);
@@ -49,20 +49,24 @@ export default function SessionScreen() {
       socket.off('update', handleUpdate);
       socket.off('agent-state', handleAgentState);
     };
-  }, [id, dataKey, lastSeq]);
+  }, [id, dataKey]);
 
   async function sendMessage() {
     if (!text.trim() || !dataKey || !id) return;
-    const encrypted = await encryptMessage(dataKey, JSON.stringify({ text: text.trim() }));
-    const socket = getSocket(relayUrl, id, userToken);
-    socket.emit('user-message', { sessionId: id, content: { t: 'encrypted', c: encrypted } });
-    addMessage({
-      id: nanoid(),
-      time: Date.now(),
-      role: 'user',
-      event: { type: 'text', content: text.trim() },
-    });
-    setText('');
+    try {
+      const encrypted = await encryptMessage(dataKey, JSON.stringify({ text: text.trim() }));
+      const socket = getSocket(relayUrl, id, userToken);
+      socket.emit('user-message', { sessionId: id, content: { t: 'encrypted', c: encrypted } });
+      addMessage({
+        id: nanoid(),
+        time: Date.now(),
+        role: 'user',
+        event: { type: 'text', content: text.trim() },
+      });
+      setText('');
+    } catch (err) {
+      console.error('[session] Failed to send message:', err);
+    }
   }
 
   return (

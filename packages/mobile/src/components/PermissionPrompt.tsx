@@ -1,7 +1,6 @@
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useSessionStore } from '../store/sessions';
 import { getSocket } from '../socket/client';
-import { encryptMessage } from '../crypto/encryption';
 
 export function PermissionPrompt() {
   const { pendingPermission, setPendingPermission, sessionId, dataKey, relayUrl, userToken } = useSessionStore();
@@ -9,9 +8,15 @@ export function PermissionPrompt() {
   if (!pendingPermission || !sessionId || !dataKey) return null;
 
   async function respond(approved: boolean) {
-    const socket = getSocket(relayUrl, sessionId!, userToken);
-    socket.emit('permission-response', { requestId: pendingPermission!.requestId, approved });
-    setPendingPermission(null);
+    try {
+      const socket = getSocket(relayUrl, sessionId!, userToken);
+      socket.emit('permission-response', { requestId: pendingPermission!.requestId, approved });
+      setPendingPermission(null);
+    } catch (err) {
+      console.error('[permission] Failed to respond:', err);
+      // Still clear the prompt so the user isn't stuck
+      setPendingPermission(null);
+    }
   }
 
   return (
