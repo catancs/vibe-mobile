@@ -12,11 +12,20 @@ export class ACPClient extends EventEmitter {
 
   constructor(private proc: ChildProcess) {
     super();
+    let lineBuffer = '';
     proc.stdout!.on('data', (chunk: Buffer | string) => {
-      const str = typeof chunk === 'string' ? chunk : chunk.toString();
-      str.split('\n').filter(Boolean).forEach(line => this.handleLine(line));
+      lineBuffer += typeof chunk === 'string' ? chunk : chunk.toString();
+      const lines = lineBuffer.split('\n');
+      lineBuffer = lines.pop() ?? ''; // keep incomplete last segment
+      lines.filter(Boolean).forEach(line => this.handleLine(line));
     });
-    proc.on('exit', (code) => this.emit('exit', code));
+    proc.on('exit', (code) => {
+      for (const { reject } of this.pending.values()) {
+        reject(new Error(`vibe-acp process exited with code ${code}`));
+      }
+      this.pending.clear();
+      this.emit('exit', code);
+    });
     proc.on('error', (err) => this.emit('error', err));
   }
 
