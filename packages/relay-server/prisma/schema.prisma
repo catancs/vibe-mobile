@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  workdir          String?
+  encryptedDataKey String
+  messages         Message[]
+  pushTokens       PushToken[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  sessionId String
+  seq       Int
+  time      DateTime @default(now())
+  role      String
+  content   Json
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, seq])
+  @@unique([sessionId, seq])
+}
+
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  sessionId String?
+  createdAt DateTime @default(now())
+  session   Session? @relation(fields: [sessionId], references: [id])
+}
