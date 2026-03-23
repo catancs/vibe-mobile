@@ -25,10 +25,11 @@ export class RelayRestClient {
   }
 
   async registerPushToken(token: string, sessionId: string): Promise<void> {
-    await fetch(`${this.baseUrl}/v1/push-tokens`, {
+    const res = await fetch(`${this.baseUrl}/v1/push-tokens`, {
       method: 'POST',
       headers: this.headers(),
       body: JSON.stringify({ token, sessionId }),
     });
+    if (!res.ok) throw new Error(`Failed to register push token: ${res.status}`);
   }
 }
