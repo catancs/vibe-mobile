@@ -1,0 +1,27 @@
+import { Server } from 'socket.io';
+
+export function registerSessionSocket(io: Server) {
+  const sessionNs = io.of('/session');
+
+  sessionNs.on('connection', (socket) => {
+    const { sessionId } = socket.handshake.auth as { sessionId: string; token: string };
+    if (!sessionId) { socket.disconnect(); return; }
+
+    socket.join(`session:${sessionId}`);
+
+    // CLI sends agent state updates to mobile
+    socket.on('agent-state', (data: { sessionId: string; controlledBy: 'cli' | 'mobile'; status: string }) => {
+      io.of('/user').to(`user:${data.sessionId}`).emit('agent-state', data);
+    });
+
+    // CLI sends permission requests to mobile
+    socket.on('permission-request', (data: { requestId: string; tool: string; input: unknown; sessionId: string }) => {
+      io.of('/user').to(`user:${data.sessionId}`).emit('permission-request', data);
+    });
+
+    // Permission responses from mobile → forwarded back to CLI
+    socket.on('permission-response', (data: { requestId: string; approved: boolean }) => {
+      sessionNs.to(`session:${sessionId}`).emit('permission-response', data);
+    });
+  });
+}

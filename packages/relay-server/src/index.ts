@@ -32,13 +32,23 @@ export async function buildApp(opts: { testing?: boolean } = {}) {
   return app;
 }
 
-const isMain = process.argv[1] && new URL(import.meta.url).pathname.endsWith(process.argv[1].replace(/^.*\//, ''));
-if (isMain) {
-  (async () => {
-    const { Server: SocketIOServer } = await import('socket.io');
-    const app = await buildApp();
-    const io = new SocketIOServer(app.server, { path: '/v1/updates', cors: { origin: '*' } });
-    app.io = io;
-    await app.listen({ port: Number(process.env.PORT ?? 3001), host: '0.0.0.0' });
-  })();
+const isMainModule = process.argv[1] &&
+  (process.argv[1].endsWith('/index.ts') || process.argv[1].endsWith('/index.js'));
+
+if (isMainModule) {
+  const { Server: SocketIOServer } = await import('socket.io');
+  const { registerSessionSocket } = await import('./sockets/session.js');
+  const { registerUserSocket } = await import('./sockets/user.js');
+
+  const app = await buildApp();
+  await app.ready();
+
+  const io = new SocketIOServer(app.server, { path: '/v1/updates', cors: { origin: '*' } });
+  app.io = io;
+
+  registerSessionSocket(io);
+  registerUserSocket(io);
+
+  await app.listen({ port: Number(process.env.PORT ?? 3001), host: '0.0.0.0' });
+  console.log(`Relay server running on port ${process.env.PORT ?? 3001}`);
 }
