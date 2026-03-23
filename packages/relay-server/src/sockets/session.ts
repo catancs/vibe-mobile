@@ -4,8 +4,9 @@ export function registerSessionSocket(io: Server) {
   const sessionNs = io.of('/session');
 
   sessionNs.on('connection', (socket) => {
-    const { sessionId } = socket.handshake.auth as { sessionId: string; token: string };
-    if (!sessionId) { socket.disconnect(); return; }
+    const { sessionId, token } = socket.handshake.auth as { sessionId: string; token: string };
+    const authSecret = process.env.AUTH_SECRET ?? 'dev-secret';
+    if (!sessionId || token !== authSecret) { socket.disconnect(); return; }
 
     socket.join(`session:${sessionId}`);
 

@@ -1,7 +1,7 @@
 import { ACPClient } from './acp/client.js';
 import { connectSessionSocket } from './relay/socket.js';
 import { RelayRestClient } from './relay/rest.js';
-import { generateKeyPair, encryptMessage, decryptMessage, encryptDataKey } from './crypto/encryption.js';
+import { encryptMessage, decryptMessage, encryptDataKey } from './crypto/encryption.js';
 import type { SessionUpdateEvent } from './acp/protocol.js';
 import type { KeyPair } from '@vibe-mobile/wire';
 
@@ -26,10 +26,18 @@ export class Bridge {
   }
 
   async start() {
-    // 1. Generate encryption keys
-    this.keyPair = await generateKeyPair();
+    // 1. Load or create persistent identity keypair
+    const { loadOrCreateIdentity } = await import('./crypto/identity.js');
+    const identity = await loadOrCreateIdentity();
+    const publicKeyBytes = Buffer.from(identity.publicKeyHex, 'hex');
+    const secretKeyBytes = Buffer.from(identity.secretKeyHex, 'hex');
+    this.keyPair = { publicKey: publicKeyBytes, secretKey: secretKeyBytes };
+
+    // Generate fresh session data key, encrypted to our persistent public key
     this.dataKey = crypto.getRandomValues(new Uint8Array(32));
     const encryptedDataKey = await encryptDataKey(this.dataKey, this.keyPair.publicKey);
+
+    console.log(`\n   SECRET KEY for mobile app: ${identity.secretKeyHex}\n`);
 
     // 2. Create session on relay
     const { sessionId: relayId } = await this.rest.createSession(encryptedDataKey, this.config.workdir);

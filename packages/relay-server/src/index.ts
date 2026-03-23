@@ -32,10 +32,7 @@ export async function buildApp(opts: { testing?: boolean } = {}) {
   return app;
 }
 
-const isMainModule = process.argv[1] &&
-  (process.argv[1].endsWith('/index.ts') || process.argv[1].endsWith('/index.js'));
-
-if (isMainModule) {
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('index.ts') || process.argv[1]?.endsWith('index.js')) {
   const { Server: SocketIOServer } = await import('socket.io');
   const { registerSessionSocket } = await import('./sockets/session.js');
   const { registerUserSocket } = await import('./sockets/user.js');
@@ -50,5 +47,5 @@ if (isMainModule) {
   registerUserSocket(io);
 
   await app.listen({ port: Number(process.env.PORT ?? 3001), host: '0.0.0.0' });
-  console.log(`Relay server running on port ${process.env.PORT ?? 3001}`);
+  console.log(`✓ Relay server running on port ${process.env.PORT ?? 3001}`);
 }

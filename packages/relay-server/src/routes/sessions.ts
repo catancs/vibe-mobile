@@ -15,6 +15,16 @@ const PostMessageBody = z.object({
 });
 
 export async function sessionsRoutes(app: FastifyInstance) {
+  app.get('/v1/sessions/:id', { preHandler: requireAuth }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const session = await app.prisma.session.findUnique({
+      where: { id },
+      select: { id: true, encryptedDataKey: true, workdir: true, createdAt: true },
+    });
+    if (!session) return reply.code(404).send({ error: 'Session not found' });
+    return { sessionId: session.id, encryptedDataKey: session.encryptedDataKey, workdir: session.workdir };
+  });
+
   app.post('/v1/sessions', { preHandler: requireAuth }, async (req, reply) => {
     const userId = extractUserId(req)!;
     const { encryptedDataKey, workdir } = CreateSessionBody.parse(req.body);
