@@ -2,8 +2,28 @@ import { ACPClient } from './acp/client.js';
 import { connectSessionSocket } from './relay/socket.js';
 import { RelayRestClient } from './relay/rest.js';
 import { encryptMessage, decryptMessage, encryptDataKey } from './crypto/encryption.js';
-import type { SessionUpdateEvent } from './acp/protocol.js';
+import { loadOrCreateIdentity } from './crypto/identity.js';
 import type { KeyPair } from '@vibe-mobile/wire';
+
+// Map ACP session/update payloads to SessionEvent format the mobile understands
+function normalizeUpdate(update: { sessionUpdate: string; [key: string]: unknown }): Record<string, unknown> | null {
+  switch (update.sessionUpdate) {
+    case 'agent_message_chunk': {
+      const content = update.content as { type: string; text: string };
+      return { type: 'text', content: content.text };
+    }
+    case 'tool_call': {
+      return { type: 'tool-call-start', tool: update.toolName, input: update.toolInput };
+    }
+    case 'tool_result': {
+      return { type: 'tool-call-end', tool: update.toolName, output: update.toolResult };
+    }
+    case 'available_commands_update':
+      return null; // don't forward this
+    default:
+      return null; // skip unknown updates
+  }
+}
 
 export interface BridgeConfig {
   relayUrl: string;
@@ -27,7 +47,6 @@ export class Bridge {
 
   async start() {
     // 1. Load or create persistent identity keypair
-    const { loadOrCreateIdentity } = await import('./crypto/identity.js');
     const identity = await loadOrCreateIdentity();
     const publicKeyBytes = Buffer.from(identity.publicKeyHex, 'hex');
     const secretKeyBytes = Buffer.from(identity.secretKeyHex, 'hex');
@@ -46,23 +65,21 @@ export class Bridge {
     // 3. Spawn vibe-acp and initialize
     this.acp = ACPClient.spawn(this.config.vibeAcpBin ?? 'vibe-acp');
     await this.acp.initialize();
-    const { sessionId } = await this.acp.newSession({ workdir: this.config.workdir });
+    const { sessionId } = await this.acp.newSession({ cwd: this.config.workdir ?? process.cwd() });
     this.acpSessionId = sessionId;
 
     // 4. Connect to relay socket
     const socket = connectSessionSocket(this.config.relayUrl, relayId, this.config.userToken);
 
-    // 5. Forward ACP events → relay
-    this.acp.on('session_update', async (event: SessionUpdateEvent) => {
+    // 5. Forward ACP session/update events → relay
+    this.acp.on('session_update', async (event: { sessionId: string; update: { sessionUpdate: string; [key: string]: unknown } }) => {
       try {
-        const encrypted = await encryptMessage(this.dataKey, JSON.stringify(event));
-        await this.rest.postMessage(relayId, this.seq++, 'agent', encrypted);
+        // Normalize to a format the mobile app understands
+        const normalized = normalizeUpdate(event.update);
+        if (!normalized) return; // skip uninteresting updates (available_commands, etc)
 
-        if (event.type === 'permission-request') {
-          socket.emit('permission-request', { ...event, sessionId: relayId });
-        } else if (event.type === 'task_complete') {
-          socket.emit('agent-state', { sessionId: relayId, controlledBy: 'cli', status: 'idle' });
-        }
+        const encrypted = await encryptMessage(this.dataKey, JSON.stringify(normalized));
+        await this.rest.postMessage(relayId, this.seq++, 'agent', encrypted);
       } catch (err) {
         console.error('[bridge] Failed to forward event:', err);
       }
@@ -73,16 +90,36 @@ export class Bridge {
       try {
         const plaintext = await decryptMessage(this.dataKey, data.content.c);
         const { text } = JSON.parse(plaintext) as { text: string };
-        await this.acp.prompt({ sessionId: this.acpSessionId, text });
+        await this.acp.prompt({ session_id: this.acpSessionId, prompt: [{ type: 'text', text }] });
       } catch (err) {
         console.error('[bridge] Failed to process user message:', err);
       }
     });
 
-    // 7. Forward permission responses from mobile → ACP
-    socket.on('permission-response', async (data: { requestId: string; approved: boolean }) => {
+    // 7. Handle permission requests from vibe-acp
+    this.acp.on('permission_request', (data: { sessionId: string; toolCall: { name: string; input: unknown }; _requestId: number }) => {
+      // Forward to mobile via relay socket
+      socket.emit('permission-request', {
+        requestId: String(data._requestId),
+        tool: data.toolCall.name,
+        input: data.toolCall.input,
+        sessionId: relayId,
+      });
+      // Also encrypt and persist to relay for mobile to see
+      encryptMessage(this.dataKey, JSON.stringify({
+        type: 'permission-request',
+        requestId: String(data._requestId),
+        tool: data.toolCall.name,
+        input: data.toolCall.input,
+      })).then(encrypted => {
+        this.rest.postMessage(relayId, this.seq++, 'agent', encrypted).catch(() => {});
+      });
+    });
+
+    // Forward permission responses from mobile → ACP
+    socket.on('permission-response', (data: { requestId: string; approved: boolean }) => {
       try {
-        await this.acp.respondPermission(data);
+        this.acp.sendResponse(Number(data.requestId), { approved: data.approved });
       } catch (err) {
         console.error('[bridge] Failed to forward permission response:', err);
       }

@@ -1,5 +1,6 @@
-// ACP stdio JSON-RPC types for vibe-acp
-// Based on agent-client-protocol v0.8.1 + mistralai/mistral-vibe vibe/acp/
+// ACP stdio JSON-RPC types for vibe-acp 2.6.2
+// Protocol version: 1
+// AGENT_METHODS use slash notation: session/new, session/prompt, etc.
 
 export interface ACPRequest {
   jsonrpc: '2.0';
@@ -21,37 +22,62 @@ export interface ACPNotification {
   params: unknown;
 }
 
-export interface InitializeResult {
-  protocolVersion: string;
-  serverInfo: { name: string; version: string };
+// vibe-acp may call US with a request (e.g. session/request_permission)
+// We respond with this format
+export interface ACPServerRequest {
+  jsonrpc: '2.0';
+  id: number;
+  method: string;
+  params: unknown;
 }
 
+export interface InitializeResult {
+  protocolVersion: number;
+  agentInfo: { name: string; version: string; title?: string };
+  agentCapabilities: unknown;
+}
+
+// session/new params
 export interface NewSessionParams {
-  workdir?: string;
-  agentProfile?: string;
+  cwd: string;
+  mcpServers?: unknown[];
 }
 
 export interface NewSessionResult {
   sessionId: string;
+  modes?: unknown;
+  models?: unknown;
+  configOptions?: unknown[];
 }
 
+// session/prompt params
 export interface PromptParams {
-  sessionId: string;
-  text: string;
+  session_id: string;
+  prompt: Array<{ type: 'text'; text: string }>;
 }
 
-export interface PermissionResponseParams {
-  requestId: string;
+export interface PermissionResponseResult {
   approved: boolean;
 }
 
-export type SessionUpdateEvent =
-  | { type: 'message'; role: 'assistant'; content: string }
-  | { type: 'reasoning'; content: string }
-  | { type: 'tool-call'; tool: string; input: unknown }
-  | { type: 'tool-result'; tool: string; output: unknown; error?: boolean }
-  | { type: 'file-edit'; path: string; diff?: string }
-  | { type: 'terminal-output'; content: string }
-  | { type: 'permission-request'; requestId: string; tool: string; input: unknown }
-  | { type: 'task_complete'; sessionId: string }
-  | { type: 'turn_aborted'; reason?: string };
+// session/update notification update payload
+export type SessionUpdatePayload =
+  | { sessionUpdate: 'agent_message_chunk'; content: { type: string; text: string } }
+  | { sessionUpdate: 'user_message_chunk'; content: { type: string; text: string } }
+  | { sessionUpdate: 'available_commands_update'; availableCommands: unknown[] }
+  | { sessionUpdate: 'tool_call'; toolName: string; toolInput: unknown }
+  | { sessionUpdate: 'tool_result'; toolName: string; toolResult: unknown; isError?: boolean }
+  | { sessionUpdate: string; [key: string]: unknown }; // catch-all
+
+// Full session/update notification params
+export interface SessionUpdateParams {
+  sessionId: string;
+  update: SessionUpdatePayload;
+}
+
+// session/request_permission — vibe-acp calls this ON US when it needs tool approval
+export interface PermissionRequestParams {
+  sessionId: string;
+  toolCall: { name: string; input: unknown };
+  options?: unknown[];
+}

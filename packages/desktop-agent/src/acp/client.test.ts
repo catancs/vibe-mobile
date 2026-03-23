@@ -33,12 +33,12 @@ describe('ACPClient', () => {
     setImmediate(() => {
       proc.stdout!.emit('data', JSON.stringify({
         jsonrpc: '2.0', id: 1,
-        result: { protocolVersion: '0.8.1', serverInfo: { name: 'vibe-acp', version: '2.0.0' } }
+        result: { protocolVersion: 1, agentInfo: { name: 'vibe-acp', version: '2.6.2' }, agentCapabilities: {} }
       }) + '\n');
     });
 
     const result = await initPromise;
-    expect(result.protocolVersion).toBe('0.8.1');
+    expect(result.protocolVersion).toBe(1);
   });
 
   it('emits session_update events from server notifications', async () => {
@@ -50,11 +50,14 @@ describe('ACPClient', () => {
 
     proc.stdout!.emit('data', JSON.stringify({
       jsonrpc: '2.0',
-      method: 'session_update',
-      params: { type: 'message', role: 'assistant', content: 'Hello!' }
+      method: 'session/update',
+      params: {
+        sessionId: 'abc123',
+        update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Hello!' } }
+      }
     }) + '\n');
 
     expect(events).toHaveLength(1);
-    expect((events[0] as any).content).toBe('Hello!');
+    expect((events[0] as any).update.content.text).toBe('Hello!');
   });
 });
