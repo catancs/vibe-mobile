@@ -1,0 +1,29 @@
+{
+  "name": "@vibe-mobile/relay-server",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "db:push": "prisma db push",
+    "db:generate": "prisma generate",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.14.0",
+    "@vibe-mobile/wire": "workspace:*",
+    "fastify": "^5.1.0",
+    "@fastify/websocket": "^11.0.0",
+    "socket.io": "^4.8.0",
+    "expo-server-sdk": "^3.13.0",
+    "zod": "^3.23.0",
+    "nanoid": "^5.0.0",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {
+    "prisma": "^5.14.0",
+    "typescript": "^5.4.0",
+    "tsx": "^4.16.0",
+    "vitest": "^2.1.0",
+    "@types/node": "^22.0.0"
+  }
+}
