@@ -146,13 +146,13 @@ export class Bridge {
       socket.disconnect();
     });
 
-    // Generate pairing URL and QR code for mobile app
-    const pairUrl = `vibemobile://connect?r=${encodeURIComponent(this.config.relayUrl)}&s=${encodeURIComponent(relayId)}&t=${encodeURIComponent(this.config.userToken)}&k=${this.secretKeyHex}`;
+    // Generate pairing payload and QR code for mobile app
+    const pairPayload = JSON.stringify({ r: this.config.relayUrl, s: relayId, t: this.config.userToken, k: this.secretKeyHex });
 
     console.log(`\n✓ vibe-bridge started`);
     console.log(`  Relay session ID: ${relayId}`);
     console.log(`\n  Scan this QR code with Vibe Mobile to connect:\n`);
-    qrcode.generate(pairUrl, { small: true }, (code: string) => {
+    qrcode.generate(pairPayload, { small: true }, (code: string) => {
       // Indent each line for nicer terminal output
       console.log(code.split('\n').map(l => '  ' + l).join('\n'));
       console.log(`\n  Or enter manually:`);

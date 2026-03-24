@@ -7,13 +7,8 @@ import { decryptDataKey } from '../src/crypto/encryption';
 
 function parseQR(data: string): { r: string; s: string; t: string; k: string } | null {
   try {
-    const url = new URL(data);
-    if (url.protocol !== 'vibemobile:') return null;
-    const r = url.searchParams.get('r');
-    const s = url.searchParams.get('s');
-    const t = url.searchParams.get('t');
-    const k = url.searchParams.get('k');
-    if (r && s && t && k) return { r, s, t, k };
+    const parsed = JSON.parse(data);
+    if (parsed.r && parsed.s && parsed.t && parsed.k) return parsed;
     return null;
   } catch {
     return null;
@@ -74,9 +69,13 @@ export default function IndexScreen() {
   }
 
   function handleBarcode({ data }: { data: string }) {
+    console.log('[scan] Barcode detected:', data.substring(0, 50));
     if (scannedRef.current) return;
     const parsed = parseQR(data);
-    if (!parsed) return;
+    if (!parsed) {
+      console.log('[scan] Failed to parse QR data');
+      return;
+    }
     scannedRef.current = true;
     setScanning(false);
     // Fill fields and auto-connect
