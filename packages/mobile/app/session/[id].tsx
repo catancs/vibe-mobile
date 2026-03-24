@@ -1,4 +1,4 @@
-import { View, FlatList, TextInput, TouchableOpacity, StyleSheet, Text, ActivityIndicator } from 'react-native';
+import { View, FlatList, TextInput, TouchableOpacity, StyleSheet, Text, KeyboardAvoidingView, Platform } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, useRef } from 'react';
 import { useSessionStore } from '../../src/store/sessions';
@@ -13,28 +13,39 @@ export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { messages, addMessage, setAgentStatus, setPendingPermission, dataKey, relayUrl, userToken, agentStatus } = useSessionStore();
   const [text, setText] = useState('');
-  const lastSeqRef = useRef(-1);
+  const seenIdsRef = useRef(new Set<string>());
   const listRef = useRef<FlatList>(null);
+  const fetchingRef = useRef(false);
 
   useEffect(() => {
     if (!id || !dataKey) return;
     const socket = getSocket(relayUrl, id, userToken);
 
-    const handleUpdate = async ({ seq }: { sessionId: string; seq: number }) => {
+    const fetchMessages = async () => {
+      if (fetchingRef.current) return;
+      fetchingRef.current = true;
       try {
-        const res = await fetch(`${relayUrl}/v1/sessions/${id}/messages?after_seq=${lastSeqRef.current}`, {
+        // Always fetch all messages and deduplicate client-side
+        const res = await fetch(`${relayUrl}/v1/sessions/${id}/messages`, {
           headers: { Authorization: `Bearer ${userToken}` },
         });
-        const { messages: newMsgs } = await res.json();
-        for (const m of newMsgs) {
-          const plaintext = await decryptMessage(dataKey, m.content.c);
-          const event = JSON.parse(plaintext) as SessionEvent;
-          addMessage({ id: m.id, time: m.time, role: m.role, event });
-          if (event.type === 'permission-request') setPendingPermission(event);
-          lastSeqRef.current = m.seq;
+        const { messages: allMsgs } = await res.json();
+        for (const m of allMsgs) {
+          if (seenIdsRef.current.has(m.id)) continue;
+          seenIdsRef.current.add(m.id);
+          try {
+            const plaintext = await decryptMessage(dataKey, m.content.c);
+            const event = JSON.parse(plaintext) as SessionEvent;
+            addMessage({ id: m.id, time: m.time, role: m.role, event });
+            if (event.type === 'permission-request') setPendingPermission(event);
+          } catch {
+            // Skip messages that fail to decrypt (e.g. test data)
+          }
         }
       } catch (err) {
         console.error('[session] Failed to fetch messages:', err);
+      } finally {
+        fetchingRef.current = false;
       }
     };
 
@@ -42,12 +53,19 @@ export default function SessionScreen() {
       setAgentStatus(status as 'idle' | 'running' | 'waiting-permission');
     };
 
-    socket.on('update', handleUpdate);
+    socket.on('update', fetchMessages);
     socket.on('agent-state', handleAgentState);
 
+    // Fetch any messages that arrived before the socket connected
+    fetchMessages();
+
+    // Poll every 3s as a fallback in case socket events are missed
+    const poll = setInterval(fetchMessages, 3000);
+
     return () => {
-      socket.off('update', handleUpdate);
+      socket.off('update', fetchMessages);
       socket.off('agent-state', handleAgentState);
+      clearInterval(poll);
     };
   }, [id, dataKey]);
 
@@ -70,7 +88,7 @@ export default function SessionScreen() {
   }
 
   return (
-    <View style={s.container}>
+    <KeyboardAvoidingView style={s.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={90}>
       <View style={s.statusBar}>
         <Text style={s.statusText}>
           {agentStatus === 'idle' ? '● Idle' : agentStatus === 'running' ? '● Running' : '● Waiting'}
@@ -83,6 +101,8 @@ export default function SessionScreen() {
         renderItem={({ item }) => <MessageBubble msg={item} />}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={s.list}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
       />
       <View style={s.inputRow}>
         <TextInput
@@ -90,17 +110,14 @@ export default function SessionScreen() {
           value={text}
           onChangeText={setText}
           placeholder="Message…"
-          multiline
           maxLength={4000}
-          returnKeyType="send"
-          onSubmitEditing={sendMessage}
         />
         <TouchableOpacity style={[s.sendBtn, !text.trim() && s.sendBtnDisabled]} onPress={sendMessage} disabled={!text.trim()}>
           <Text style={s.sendBtnText}>↑</Text>
         </TouchableOpacity>
       </View>
       <PermissionPrompt />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

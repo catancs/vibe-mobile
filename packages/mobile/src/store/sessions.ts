@@ -34,7 +34,20 @@ export const useSessionStore = create<SessionState>((set) => ({
 
   setSession: (id, dataKey, relayUrl, token) =>
     set({ sessionId: id, dataKey, relayUrl, userToken: token, messages: [] }),
-  addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
+  addMessage: (msg) =>
+    set((s) => {
+      // Deduplicate by id
+      if (s.messages.some((m) => m.id === msg.id)) return s;
+      // Aggregate consecutive agent text chunks into a single bubble
+      if (msg.role === 'agent' && msg.event.type === 'text') {
+        const last = s.messages[s.messages.length - 1];
+        if (last && last.role === 'agent' && last.event.type === 'text') {
+          const merged = { ...last, event: { ...last.event, content: (last.event.content ?? '') + (msg.event.content ?? '') } };
+          return { messages: [...s.messages.slice(0, -1), merged] };
+        }
+      }
+      return { messages: [...s.messages, msg] };
+    }),
   setAgentStatus: (status) => set({ agentStatus: status }),
   setPendingPermission: (p) => set({ pendingPermission: p }),
 }));

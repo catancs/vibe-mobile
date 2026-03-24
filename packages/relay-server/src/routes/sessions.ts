@@ -52,6 +52,7 @@ export async function sessionsRoutes(app: FastifyInstance) {
       data: { sessionId: id, seq: body.seq ?? count, role: body.role, content: body.content },
     });
     app.io.to(`session:${id}`).emit('update', { sessionId: id, seq: message.seq });
+    app.io.of('/user').to(`user:${id}`).emit('update', { sessionId: id, seq: message.seq });
     return reply.code(201).send({ id: message.id, seq: message.seq });
   });
 }

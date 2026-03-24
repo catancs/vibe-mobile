@@ -75,14 +75,11 @@ export class ACPClient extends EventEmitter {
       const params = req.params as PermissionRequestParams;
       // Emit for mobile to handle; also emit the request id so bridge can respond
       this.emit('permission_request', { ...params, _requestId: req.id });
-      // Default: auto-respond with approval (bridge can override by listening first)
-      // We set a short timeout to allow the bridge to cancel auto-approve
-      setTimeout(() => {
-        if (this.listenerCount('permission_request') <= 1) {
-          // No one intercepted — auto-approve
-          this.sendResponse(req.id, { approved: true });
-        }
-      }, 100);
+      // If no one is listening (no bridge connected), auto-approve.
+      // Otherwise, let the mobile user decide.
+      if (this.listenerCount('permission_request') === 0) {
+        this.sendResponse(req.id, { approved: true });
+      }
     } else {
       // Unknown server request — respond with not-found error
       this.proc.stdin!.write(JSON.stringify({

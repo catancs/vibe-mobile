@@ -1,4 +1,5 @@
 import { Buffer } from 'buffer';
+
 // Polyfill Buffer globally — React Native's Hermes doesn't expose it by default.
 if (typeof global.Buffer === 'undefined') {
   (global as Record<string, unknown>).Buffer = Buffer;

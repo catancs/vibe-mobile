@@ -14,5 +14,10 @@ export function registerUserSocket(io: Server) {
     socket.on('user-message', (data: { sessionId: string; content: { t: 'encrypted'; c: string } }) => {
       io.of('/session').to(`session:${data.sessionId}`).emit('user-message', data);
     });
+
+    // Mobile sends permission response → forward to CLI session socket
+    socket.on('permission-response', (data: { requestId: string; approved: boolean }) => {
+      io.of('/session').to(`session:${sessionId}`).emit('permission-response', data);
+    });
   });
 }
