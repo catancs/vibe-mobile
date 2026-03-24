@@ -7,20 +7,26 @@
     "ios": "expo run:ios"
   },
   "dependencies": {
+    "@expo/metro-runtime": "~6.1.2",
+    "@noble/ciphers": "^2.1.1",
+    "@noble/curves": "^2.0.1",
+    "@noble/hashes": "^2.0.1",
     "@vibe-mobile/wire": "workspace:*",
     "expo": "~54.0.0",
-    "expo-router": "~4.0.0",
-    "expo-notifications": "~0.29.0",
-    "react": "^18.3.1",
-    "react-native": "0.76.3",
-    "socket.io-client": "^4.8.0",
+    "expo-notifications": "~0.32.16",
+    "expo-router": "~6.0.23",
     "libsodium-wrappers": "^0.7.15",
-    "zustand": "^5.0.0",
-    "zod": "^3.23.0"
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-screens": "~4.16.0",
+    "socket.io-client": "^4.8.0",
+    "zod": "^3.23.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
-    "@types/react": "~18.3.12",
     "@types/libsodium-wrappers": "^0.7.14",
+    "@types/react": "~19.1.10",
     "typescript": "^5.3.0"
   }
 }

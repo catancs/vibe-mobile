@@ -3,12 +3,17 @@
     "name": "Vibe Mobile",
     "slug": "vibe-mobile",
     "version": "1.0.0",
-    "platforms": ["ios"],
+    "platforms": [
+      "ios"
+    ],
     "ios": {
       "bundleIdentifier": "com.vibemobile.app",
       "supportsTablet": false
     },
-    "plugins": ["expo-notifications"],
+    "plugins": [
+      "expo-notifications",
+      "expo-router"
+    ],
     "scheme": "vibemobile",
     "experiments": {
       "typedRoutes": true

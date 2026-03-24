@@ -9,17 +9,30 @@ import type { KeyPair } from '@vibe-mobile/wire';
 function normalizeUpdate(update: { sessionUpdate: string; [key: string]: unknown }): Record<string, unknown> | null {
   switch (update.sessionUpdate) {
     case 'agent_message_chunk': {
-      const content = update.content as { type: string; text: string };
-      return { type: 'text', content: content.text };
+      // content is an object { type: 'text', text: '...' } or array of content blocks
+      const content = update.content as { type: string; text: string } | Array<{ type: string; content: { text: string } }>;
+      const text = Array.isArray(content)
+        ? content.map(c => c.content?.text ?? '').join('')
+        : content.text;
+      return { type: 'text', content: text };
     }
     case 'tool_call': {
-      return { type: 'tool-call-start', tool: update.toolName, input: update.toolInput };
+      // vibe-acp emits tool_call twice: first with just title, then with rawInput
+      // skip the first (no rawInput yet)
+      if (!update.rawInput) return null;
+      let input: unknown = update.rawInput;
+      try { if (typeof update.rawInput === 'string') input = JSON.parse(update.rawInput); } catch {}
+      return { type: 'tool-call-start', tool: update.title, toolCallId: update.toolCallId, input };
     }
-    case 'tool_result': {
-      return { type: 'tool-call-end', tool: update.toolName, output: update.toolResult };
+    case 'tool_call_update': {
+      // rawOutput = JSON string of result, status = 'completed' | 'error'
+      let output: unknown = update.rawOutput;
+      try { if (typeof update.rawOutput === 'string') output = JSON.parse(update.rawOutput); } catch {}
+      return { type: 'tool-call-end', tool: update.title, toolCallId: update.toolCallId, output, status: update.status };
     }
+    case 'availableCommands':
     case 'available_commands_update':
-      return null; // don't forward this
+      return null; // don't forward
     default:
       return null; // skip unknown updates
   }
