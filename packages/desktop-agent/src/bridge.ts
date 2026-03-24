@@ -4,6 +4,7 @@ import { RelayRestClient } from './relay/rest.js';
 import { encryptMessage, decryptMessage, encryptDataKey } from './crypto/encryption.js';
 import { loadOrCreateIdentity } from './crypto/identity.js';
 import type { KeyPair } from '@vibe-mobile/wire';
+import qrcode from 'qrcode-terminal';
 
 // Map ACP session/update payloads to SessionEvent format the mobile understands
 function normalizeUpdate(update: { sessionUpdate: string; [key: string]: unknown }): Record<string, unknown> | null {
@@ -52,6 +53,7 @@ export class Bridge {
   private dataKey!: Uint8Array;
   private acpSessionId!: string;
   private relaySessionId!: string;
+  private secretKeyHex!: string;
   private seq = 0;
 
   constructor(private config: BridgeConfig) {
@@ -69,7 +71,7 @@ export class Bridge {
     this.dataKey = crypto.getRandomValues(new Uint8Array(32));
     const encryptedDataKey = await encryptDataKey(this.dataKey, this.keyPair.publicKey);
 
-    console.log(`\n   SECRET KEY for mobile app: ${identity.secretKeyHex}\n`);
+    this.secretKeyHex = identity.secretKeyHex;
 
     // 2. Create session on relay
     const { sessionId: relayId } = await this.rest.createSession(encryptedDataKey, this.config.workdir);
@@ -144,9 +146,21 @@ export class Bridge {
       socket.disconnect();
     });
 
+    // Generate pairing URL and QR code for mobile app
+    const pairUrl = `vibemobile://connect?r=${encodeURIComponent(this.config.relayUrl)}&s=${encodeURIComponent(relayId)}&t=${encodeURIComponent(this.config.userToken)}&k=${this.secretKeyHex}`;
+
     console.log(`\n✓ vibe-bridge started`);
     console.log(`  Relay session ID: ${relayId}`);
-    console.log(`  Share this ID with your Vibe Mobile app\n`);
+    console.log(`\n  Scan this QR code with Vibe Mobile to connect:\n`);
+    qrcode.generate(pairUrl, { small: true }, (code: string) => {
+      // Indent each line for nicer terminal output
+      console.log(code.split('\n').map(l => '  ' + l).join('\n'));
+      console.log(`\n  Or enter manually:`);
+      console.log(`    Relay URL:   ${this.config.relayUrl}`);
+      console.log(`    Session ID:  ${relayId}`);
+      console.log(`    Auth Token:  ${this.config.userToken}`);
+      console.log(`    Secret Key:  ${this.secretKeyHex}\n`);
+    });
   }
 
   stop() {

@@ -13,6 +13,7 @@
     "@noble/hashes": "^2.0.1",
     "@vibe-mobile/wire": "workspace:*",
     "expo": "~54.0.0",
+    "expo-camera": "~17.0.10",
     "expo-crypto": "~15.0.8",
     "expo-notifications": "~0.32.16",
     "expo-router": "~6.0.23",

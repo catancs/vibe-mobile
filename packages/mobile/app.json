@@ -12,7 +12,13 @@
     },
     "plugins": [
       "expo-notifications",
-      "expo-router"
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Vibe Mobile to scan QR codes for session pairing."
+        }
+      ]
     ],
     "scheme": "vibemobile",
     "experiments": {
