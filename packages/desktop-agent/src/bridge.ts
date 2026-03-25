@@ -5,6 +5,7 @@ import { encryptMessage, decryptMessage, encryptDataKey } from './crypto/encrypt
 import { loadOrCreateIdentity } from './crypto/identity.js';
 import type { KeyPair } from '@vibe-mobile/wire';
 import qrcode from 'qrcode-terminal';
+import os from 'node:os';
 
 // Map ACP session/update payloads to SessionEvent format the mobile understands
 function normalizeUpdate(update: { sessionUpdate: string; [key: string]: unknown }): Record<string, unknown> | null {
@@ -146,8 +147,17 @@ export class Bridge {
       socket.disconnect();
     });
 
-    // Generate pairing payload and QR code for mobile app
-    const pairPayload = JSON.stringify({ r: this.config.relayUrl, s: relayId, t: this.config.userToken, k: this.secretKeyHex });
+    // Generate pairing payload — replace localhost with LAN IP for mobile access
+    const mobileRelayUrl = this.config.relayUrl.replace(/localhost|127\.0\.0\.1/, () => {
+      const nets = os.networkInterfaces();
+      for (const addrs of Object.values(nets)) {
+        for (const addr of addrs ?? []) {
+          if (addr.family === 'IPv4' && !addr.internal) return addr.address;
+        }
+      }
+      return 'localhost';
+    });
+    const pairPayload = JSON.stringify({ r: mobileRelayUrl, s: relayId, t: this.config.userToken, k: this.secretKeyHex });
 
     console.log(`\n✓ vibe-bridge started`);
     console.log(`  Relay session ID: ${relayId}`);
