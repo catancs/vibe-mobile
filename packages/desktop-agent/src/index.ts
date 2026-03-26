@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { Bridge } from './bridge.js';
 
 const config = {
-  relayUrl: process.env.RELAY_URL ?? 'http://localhost:3001',
+  relayUrl: process.env.RELAY_URL ?? 'https://vibe-mobile-relay.fly.dev',
   userToken: process.env.USER_TOKEN ?? '',
   vibeAcpBin: process.env.VIBE_ACP_BIN ?? 'vibe-acp',
   workdir: process.argv[2] ?? process.cwd(),

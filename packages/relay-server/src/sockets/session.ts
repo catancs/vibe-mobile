@@ -6,8 +6,14 @@ export function registerSessionSocket(io: Server) {
   sessionNs.on('connection', (socket) => {
     const { sessionId, token } = socket.handshake.auth as { sessionId: string; token: string };
     const authSecret = process.env.AUTH_SECRET ?? 'dev-secret';
-    if (!sessionId || token !== authSecret) { socket.disconnect(); return; }
+    console.log(`[session-socket] Connection attempt for session ${sessionId}, auth ${token ? 'provided' : 'missing'}, match: ${token === authSecret}`);
+    if (!sessionId || token !== authSecret) {
+      console.log(`[session-socket] Auth failed for session ${sessionId}, disconnecting`);
+      socket.disconnect();
+      return;
+    }
 
+    console.log(`[session-socket] Desktop agent connected for session ${sessionId}`);
     socket.join(`session:${sessionId}`);
 
     // CLI sends agent state updates to mobile

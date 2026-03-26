@@ -8,7 +8,10 @@
     ],
     "ios": {
       "bundleIdentifier": "com.vibemobile.app",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
       "expo-notifications",
@@ -23,6 +26,13 @@
     "scheme": "vibemobile",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ec33bea3-7782-41c0-ac1d-ddf91b2cf0ba"
+      }
+    },
+    "owner": "catancs"
   }
 }
