@@ -40,6 +40,7 @@ export default function RootLayout() {
     >
       <Stack.Screen name="index" options={{ title: 'Vibe' }} />
       <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
+      <Stack.Screen name="session/demo" options={{ title: 'Demo Session' }} />
     </Stack>
   );
 }

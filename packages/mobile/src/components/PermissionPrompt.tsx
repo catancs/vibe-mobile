@@ -2,12 +2,18 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-nati
 import { useSessionStore } from '../store/sessions';
 import { getSocket } from '../socket/client';
 
-export function PermissionPrompt() {
+export function PermissionPrompt({ onDemoResponse }: { onDemoResponse?: (approved: boolean) => void } = {}) {
   const { pendingPermission, setPendingPermission, sessionId, dataKey, relayUrl, userToken } = useSessionStore();
 
-  if (!pendingPermission || !sessionId || !dataKey) return null;
+  if (!pendingPermission) return null;
+  // In demo mode, sessionId/dataKey may not be set — that's ok
+  if (!onDemoResponse && (!sessionId || !dataKey)) return null;
 
   async function respond(approved: boolean) {
+    if (onDemoResponse) {
+      onDemoResponse(approved);
+      return;
+    }
     try {
       const socket = getSocket(relayUrl, sessionId!, userToken);
       socket.emit('permission-response', { requestId: pendingPermission!.requestId, approved });

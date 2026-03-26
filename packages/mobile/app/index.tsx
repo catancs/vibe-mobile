@@ -213,6 +213,10 @@ export default function IndexScreen() {
         <Text style={s.scanButtonText}>Scan QR Code</Text>
       </TouchableOpacity>
 
+      <TouchableOpacity style={s.demoButton} onPress={() => router.push('/session/demo')} activeOpacity={0.7}>
+        <Text style={s.demoButtonText}>Try Demo</Text>
+      </TouchableOpacity>
+
       <View style={s.divider}>
         <View style={s.dividerLine} />
         <Text style={s.dividerText}>or enter manually</Text>
@@ -257,8 +261,12 @@ const s = StyleSheet.create({
   deleteBtnText: { fontSize: 18, color: '#99A1AF', fontWeight: '600' },
 
   // Scan button — Mistral orange
-  scanButton: { backgroundColor: '#FA500F', borderRadius: 14, padding: 18, alignItems: 'center', marginBottom: 24 },
+  scanButton: { backgroundColor: '#FA500F', borderRadius: 14, padding: 18, alignItems: 'center', marginBottom: 10 },
   scanButtonText: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
+
+  // Demo button
+  demoButton: { backgroundColor: '#262626', borderRadius: 14, padding: 14, alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: '#3C3C3C' },
+  demoButtonText: { color: '#FF8205', fontSize: 15, fontWeight: '600' },
 
   // Divider
   divider: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
