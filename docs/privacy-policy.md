@@ -1,6 +1,6 @@
 # Vibe Mobile Privacy Policy
 
-**Last updated:** March 26, 2026
+**Last updated:** December 13, 2026
 
 ## Overview
 
@@ -27,12 +27,12 @@ Vibe Mobile does not sell, share, or transfer your data to third parties. Data i
 
 ## Data Security
 
-All message content is end-to-end encrypted. Encryption keys are generated locally and never transmitted in plaintext. The relay server only sees encrypted data.
+All message content is end-to-end encrypted. Encryption keys are generated locally and never sent to the relay server in plaintext. The relay server sees message content only in encrypted form; it does see session metadata such as the session ID, the working directory path, timestamps and, for permission requests, the name and input of the tool the agent wants to use.
 
 ## Data Retention
 
 - Local session data can be deleted by removing saved sessions in the app or uninstalling the app.
-- Server-side session data is automatically deleted when sessions expire.
+- Server-side session data (encrypted messages and session metadata) is kept on the relay server until its operator deletes it; the relay does not expire sessions automatically.
 
 ## Open Source
 
