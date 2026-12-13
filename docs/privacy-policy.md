@@ -12,7 +12,7 @@ Vibe Mobile is an open-source companion app that connects your phone to a deskto
 - **Session credentials** (session ID, relay URL, auth token, encryption keys) are stored locally using AsyncStorage for session reconnection. This data never leaves your device except when communicating with the relay server you connect to.
 
 ### Data transmitted to the relay server
-- **Encrypted messages** between your phone and the desktop agent are transmitted through a relay server. All message content is end-to-end encrypted using XSalsa20-Poly1305 before transmission. The relay server cannot read message contents.
+- **Encrypted messages** between your phone and the desktop agent are transmitted through a relay server. All message content is end-to-end encrypted with AES-256-GCM before transmission (the per-session key itself is sealed with X25519 and XSalsa20-Poly1305). The relay server cannot read message contents.
 - **Session metadata** (session ID, timestamps) is stored on the relay server to facilitate message delivery.
 
 ### Camera
