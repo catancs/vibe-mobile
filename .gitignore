@@ -1,8 +1,24 @@
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+
+# env files (keep the example)
 .env
+.env.*
+!.env.example
 *.local
+
+# local databases / test artefacts
+*.db
+*.db-journal
+
+# Expo / native
 .expo/
 ios/
 android/
+
+# private notes, never published
+docs/private/
+
 .DS_Store
