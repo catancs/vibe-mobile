@@ -1,7 +1,9 @@
 {
   "name": "@vibe-mobile/desktop-agent",
   "version": "0.1.0",
-  "bin": { "vibe-bridge": "dist/index.js" },
+  "bin": {
+    "vibe-bridge": "dist/index.js"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
@@ -9,16 +11,17 @@
   },
   "dependencies": {
     "@vibe-mobile/wire": "workspace:*",
-    "socket.io-client": "^4.8.0",
+    "dotenv": "^16.4.0",
     "libsodium-wrappers": "^0.7.15",
     "nanoid": "^5.0.0",
-    "dotenv": "^16.4.0"
+    "qrcode-terminal": "^0.11.0",
+    "socket.io-client": "^4.8.0"
   },
   "devDependencies": {
-    "typescript": "^5.4.0",
-    "tsx": "^4.16.0",
-    "vitest": "^2.1.0",
+    "@types/libsodium-wrappers": "^0.7.14",
     "@types/node": "^22.0.0",
-    "@types/libsodium-wrappers": "^0.7.14"
+    "tsx": "^4.16.0",
+    "typescript": "^5.4.0",
+    "vitest": "^2.1.0"
   }
 }
