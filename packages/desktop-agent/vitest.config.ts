@@ -1,13 +1,14 @@
 import { defineConfig } from 'vitest/config';
-import path from 'path';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
 
 export default defineConfig({
   resolve: {
     alias: {
-      'libsodium-wrappers': path.resolve(
-        __dirname,
-        'node_modules/libsodium-wrappers/dist/modules/libsodium-wrappers.js'
-      ),
+      // Point at the CommonJS build wherever pnpm placed the package
+      // (package-local or hoisted to the workspace root).
+      'libsodium-wrappers': require.resolve('libsodium-wrappers'),
     },
   },
 });

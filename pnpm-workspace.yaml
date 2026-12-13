@@ -6,3 +6,8 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+
+# pnpm 11 only reads these from here (.npmrc is kept for older pnpm).
+# The hoisted layout is what Metro needs to resolve the Expo app's deps.
+nodeLinker: hoisted
+shamefullyHoist: true
